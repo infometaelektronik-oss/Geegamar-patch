@@ -13,11 +13,11 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.example"
+    applicationId = "com.aistudio.geekgamer.padtlx"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 426
+    versionName = "4.1.15"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -143,11 +143,41 @@ dependencies {
   "ksp"(libs.moshi.kotlin.codegen)
 }
 
-fun makeCopyPatchedApkAction(src: java.io.File, dst: java.io.File): org.gradle.api.Action<Task> {
+fun makeCopyPatchedApkAction(
+  src: java.io.File,
+  dstApk: java.io.File,
+  variantName: String
+): org.gradle.api.Action<Task> {
   return org.gradle.api.Action {
     if (src.exists()) {
-      dst.parentFile?.mkdirs()
-      src.copyTo(dst, overwrite = true)
+      dstApk.parentFile?.mkdirs()
+      src.copyTo(dstApk, overwrite = true)
+      val metaFile = dstApk.resolveSibling("output-metadata.json")
+      metaFile.writeText(
+        """
+        {
+          "version": 3,
+          "artifactType": {
+            "type": "APK",
+            "kind": "Directory"
+          },
+          "applicationId": "com.padtool.geekgamer",
+          "variantName": "$variantName",
+          "elements": [
+            {
+              "type": "SINGLE",
+              "filters": [],
+              "attributes": [],
+              "versionCode": 426,
+              "versionName": "4.1.15",
+              "outputFile": "${dstApk.name}"
+            }
+          ],
+          "elementType": "File",
+          "minSdkVersionForDexing": 26
+        }
+        """.trimIndent() + "\n"
+      )
     }
   }
 }
@@ -155,9 +185,13 @@ fun makeCopyPatchedApkAction(src: java.io.File, dst: java.io.File): org.gradle.a
 run {
   val patchedApkFile = rootProject.file("geekgamer_patched/geekgamer-4.1.15-patched-debug.apk")
   val debugOutApkFile = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
+  val releaseOutApkFile = layout.buildDirectory.file("outputs/apk/release/app-release.apk").get().asFile
   tasks.configureEach {
-    if (name == "assembleDebug") {
-      doLast(makeCopyPatchedApkAction(patchedApkFile, debugOutApkFile))
+    when (name) {
+      "packageDebug", "assembleDebug" ->
+        doLast(makeCopyPatchedApkAction(patchedApkFile, debugOutApkFile, "debug"))
+      "packageRelease", "assembleRelease" ->
+        doLast(makeCopyPatchedApkAction(patchedApkFile, releaseOutApkFile, "release"))
     }
   }
 }
