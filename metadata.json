@@ -1,0 +1,6 @@
+{
+  "name": "Geekgamer",
+  "description": "Geekgamer 4.1.15 Universal FPS & Xiaomi Mi Pad HyperOS Patched Edition",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
